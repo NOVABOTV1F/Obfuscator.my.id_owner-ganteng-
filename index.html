@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UNKNOWN OBF SUITE v2</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+:root{
+  --bg:#07080c; --panel:#0d0f16; --panel2:#11141f; --line:#1d2233;
+  --txt:#c8cfe3; --dim:#5c657f; --acc:#37f2a8; --acc2:#7c5cff; --warn:#ffb454;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;min-height:100vh}
+a{color:var(--acc)}
+header{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:10}
+header h1{font-size:15px;letter-spacing:3px;color:var(--acc)}
+header .sub{color:var(--dim);font-size:11px}
+nav{display:flex;gap:4px;padding:10px 20px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+nav button{background:none;border:1px solid var(--line);color:var(--dim);padding:7px 16px;cursor:pointer;font:inherit;letter-spacing:1px}
+nav button.on{color:var(--acc);border-color:var(--acc)}
+main{padding:20px;max-width:1100px;margin:0 auto}
+.panel{display:none}
+.panel.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);padding:16px;margin-bottom:14px}
+.card h3{font-size:12px;letter-spacing:2px;color:var(--acc2);margin-bottom:10px}
+label{display:block;color:var(--dim);margin:10px 0 4px;font-size:11px;letter-spacing:1px}
+input[type=text],input[type=password],textarea,select{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--txt);padding:9px 10px;font:inherit;outline:none}
+input:focus,textarea:focus{border-color:var(--acc)}
+textarea{min-height:120px;resize:vertical}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1;min-width:200px}
+button.act{background:var(--acc);color:#04120b;border:none;padding:11px 22px;font:inherit;font-weight:bold;letter-spacing:2px;cursor:pointer}
+button.act:disabled{opacity:.35;cursor:not-allowed}
+button.ghost{background:none;border:1px solid var(--line);color:var(--txt);padding:10px 18px;font:inherit;cursor:pointer}
+button.ghost:hover{border-color:var(--acc);color:var(--acc)}
+button.warnb{border-color:var(--warn);color:var(--warn)}
+#log{background:#05060a;border:1px solid var(--line);padding:12px;height:220px;overflow-y:auto;font-size:12px;line-height:1.7;white-space:pre-wrap}
+#log .p{color:var(--acc)} #log .n{color:var(--dim)} #log .w{color:var(--warn)}
+.covwrap{display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+.ring{position:relative;width:150px;height:150px;flex:none}
+.ring svg{transform:rotate(-90deg)}
+.ring .num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:26px;color:var(--acc)}
+.ring .num small{font-size:10px;color:var(--dim);letter-spacing:2px}
+.bar{margin-bottom:10px}
+.bar .lbl{display:flex;justify-content:space-between;color:var(--dim);font-size:11px;margin-bottom:3px}
+.bar .track{height:8px;background:var(--panel2);border:1px solid var(--line)}
+.bar .fill{height:100%;background:linear-gradient(90deg,var(--acc2),var(--acc));width:0%;transition:width .6s}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{color:var(--acc2);letter-spacing:1px;font-size:11px}
+td{color:var(--txt)}
+.chip{display:inline-block;border:1px solid var(--line);padding:2px 8px;margin:2px;font-size:11px;color:var(--txt)}
+.chip.g{border-color:var(--acc);color:var(--acc)}
+.chip.p{border-color:var(--acc2);color:#b3a4ff}
+#decoy{margin-top:8px;width:100%;background:none;border:1px dashed var(--line);color:var(--dim);padding:12px;font:inherit;letter-spacing:2px;cursor:pointer}
+#decoy:hover{color:var(--warn);border-color:var(--warn)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:50}
+.modal.on{display:flex}
+.modal .box{background:var(--panel);border:1px solid var(--line);padding:20px;width:min(560px,92vw)}
+.gear{background:none;border:1px solid var(--line);color:var(--dim);width:38px;height:38px;font-size:17px;cursor:pointer;margin-left:auto}
+.gear:hover{color:var(--acc);border-color:var(--acc)}
+.kv{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line);color:var(--dim)}
+.kv b{color:var(--txt)}
+.bigkey{word-break:break-all;background:#05060a;border:1px solid var(--acc);padding:12px;color:var(--acc);font-size:11px}
+.hint{color:var(--dim);font-size:11px;line-height:1.6}
+.status-ok{color:var(--acc)} .status-warn{color:var(--warn)}
+</style>
+</head>
+<body>
+<header>
+  <h1>UNKNOWN OBF SUITE v2</h1>
+  <span class="sub">apertura sealed · symbolum <b style="color:var(--acc2)">XILX200-ZIKI-LENA</b></span>
+  <button class="gear" id="gearBtn" title="pengaturan">&#9881;</button>
+</header>
+<nav id="tabs">
+  <button data-t="extract" class="on">EXTRACT</button>
+  <button data-t="obf">OBFUSCATE BALIK</button>
+  <button data-t="clavis">CLAVIS</button>
+  <button data-t="owner">OWNER</button>
+</nav>
+
+<main>
+<!-- ============ EXTRACT ============ -->
+<section class="panel on" id="p-extract">
+  <div class="card">
+    <h3>MASUKAN — pilih salah satu dari 4 jalur</h3>
+    <div class="row">
+      <label style="flex:0 0 100%"><input type="radio" name="mode" value="url" checked> RAW GITHUB URL / loadstring URL</label>
+    </div>
+    <div class="row">
+      <label style="flex:0 0 100%"><input type="radio" name="mode" value="upload"> UPLOAD FILE (&le; 2 MB)</label>
+    </div>
+    <div class="row">
+      <label style="flex:0 0 100%"><input type="radio" name="mode" value="keygate"> LOADSTRING WEB (key-gate)</label>
+    </div>
+    <div class="row">
+      <label style="flex:0 0 100%"><input type="radio" name="mode" value="hook"> LANJUTKAN DARI HASIL SEBELUMNYA</label>
+    </div>
+
+    <div id="in-url">
+      <label>URL</label>
+      <input type="text" id="fUrl" placeholder="https://raw.githubusercontent.com/... atau loadstring URL">
+    </div>
+    <div id="in-upload" style="display:none">
+      <label>FILE LUA / TXT</label>
+      <input type="file" id="fFile" accept=".lua,.txt,.luau">
+    </div>
+    <div id="in-keygate" style="display:none">
+      <label>BASE URL GATE</label>
+      <input type="text" id="fGateBase" placeholder="https://api.contoh-keygate.xyz">
+      <label>CLAVIS (100 karakter)</label>
+      <input type="text" id="fGateKey" placeholder="clavis one-time">
+      <label>HWID</label>
+      <input type="text" id="fGateHwid" placeholder="otomatis dari perangkat ini">
+    </div>
+    <div id="in-hook" style="display:none">
+      <label>TANGKAPAN HOOK RUNTIME (Fase B) — paste output hook_gag_remotes.lua di sini</label>
+      <textarea id="fHook" placeholder="FireServer(&quot;NamaRemote&quot;, {...}) ..."></textarea>
+    </div>
+    <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
+      <button class="act" id="btnExtract">MULAI EXTRACT</button>
+      <button class="ghost warnb" id="btnRound" style="display:none">PUTARAN LANJUT</button>
+      <button class="ghost" id="btnObfBack" style="display:none">OBFUSCATE BALIK &rarr; 99%</button>
+      <button class="ghost" id="btnZip" style="display:none">UNDUH ZIP</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>COBERTURA</h3>
+    <div class="covwrap">
+      <div class="ring">
+        <svg width="150" height="150" viewBox="0 0 150 150">
+          <circle cx="75" cy="75" r="64" fill="none" stroke="#1d2233" stroke-width="10"/>
+          <circle id="ringFill" cx="75" cy="75" r="64" fill="none" stroke="#37f2a8" stroke-width="10" stroke-linecap="round" stroke-dasharray="402" stroke-dashoffset="402"/>
+        </svg>
+        <div class="num"><span id="covTotal">0%</span><small>COBERTURA</small></div>
+      </div>
+      <div style="flex:1;min-width:260px">
+        <div class="bar"><div class="lbl"><span>LABEL FITUR</span><span id="vLabel">0%</span></div><div class="track"><div class="fill" id="bLabel"></div></div></div>
+        <div class="bar"><div class="lbl"><span>REMOTE + ARGUMEN</span><span id="vRemote">0%</span></div><div class="track"><div class="fill" id="bRemote"></div></div></div>
+        <div class="bar"><div class="lbl"><span>SOURCE LUA ASLI</span><span id="vSource">0%</span></div><div class="track"><div class="fill" id="bSource"></div></div></div>
+        <div id="covBadge" style="margin-top:8px;font-size:12px;color:var(--dim)">status: menunggu masukan</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>LOG PUTARAN</h3>
+    <div id="log"></div>
+  </div>
+
+  <div class="card" id="artifactsCard" style="display:none">
+    <h3>ARTIFAK</h3>
+    <div class="kv"><span>original / decoded</span><b id="aBytes">-</b></div>
+    <div class="kv"><span>putaran dijalankan</span><b id="aRounds">-</b></div>
+    <h3 style="margin-top:14px">FITUR TERDETEKSI</h3><div id="aFeat"></div>
+    <h3 style="margin-top:14px">URL</h3><div id="aUrls"></div>
+    <h3 style="margin-top:14px">REMOTE</h3><div id="aRemotes"></div>
+    <h3 style="margin-top:14px">GAP / LAPIS TERSISA</h3><div id="aGap"></div>
+    <h3 style="margin-top:14px">DECODED (pratinjau 4000 char)</h3>
+    <textarea id="aDecoded" readonly style="min-height:180px"></textarea>
+    <h3 style="margin-top:14px">ORIGINAL (pratinjau 4000 char)</h3>
+    <textarea id="aOriginal" readonly style="min-height:180px"></textarea>
+  </div>
+</section>
+
+<!-- ============ OBF ============ -->
+<section class="panel" id="p-obf">
+  <div class="card">
+    <h3>OBFUSCATE BALIK — target 99%</h3>
+    <label>SOURCE LUA (hasil extract &ge; 75% atau kode apa pun)</label>
+    <textarea id="obfIn" placeholder="paste source Lua di sini"></textarea>
+    <div style="margin-top:12px"><button class="act" id="btnObf">OBFUSCATE &rarr; 99%</button>
+    <button class="ghost" id="btnObfCopy" style="display:none">SALIN</button>
+    <button class="ghost" id="btnObfDl" style="display:none">UNDUH .LUA</button></div>
+  </div>
+  <div class="card" id="obfOutCard" style="display:none">
+    <h3>HASIL OBF</h3>
+    <div class="kv"><span>ukuran asli</span><b id="obfOrigB">-</b></div>
+    <div class="kv"><span>ukuran obf</span><b id="obfObfB">-</b></div>
+    <div class="kv"><span>klaim</span><b id="obfClaim" class="status-ok">99%</b></div>
+    <textarea id="obfOut" readonly style="min-height:220px;margin-top:10px"></textarea>
+  </div>
+</section>
+
+<!-- ============ CLAVIS ============ -->
+<section class="panel" id="p-clavis">
+  <div class="card">
+    <h3>CLAVIS 100-KARAKTER ONE-TIME</h3>
+    <p class="hint">clavis terikat ke HWID perangkat pertama yang melakukan bind (server KV + localStorage + IndexedDB + cookie). Owner &amp; co-author saja yang bisa mint lewat panel OWNER.</p>
+    <label>CLAVIS</label>
+    <input type="text" id="clKey" placeholder="paste clavis 100 karakter">
+    <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
+      <button class="act" id="btnBind">BIND KE PERANGKAT INI</button>
+      <button class="ghost" id="btnVerify">VERIFY</button>
+    </div>
+    <div id="clStatus" style="margin-top:12px;color:var(--dim)">HWID perangkat: <b id="hwidShow">-</b></div>
+  </div>
+</section>
+
+<!-- ============ OWNER ============ -->
+<section class="panel" id="p-owner">
+  <div class="card">
+    <h3>OWNER PANEL — autentikasi symbolum</h3>
+    <label>SYMBOLOM</label>
+    <input type="password" id="owSym" placeholder="symbolum owner">
+    <div style="margin-top:12px"><button class="act" id="btnOwLogin">BUKA PANEL</button></div>
+    <div id="owErr" style="margin-top:8px;color:var(--warn)"></div>
+  </div>
+  <div class="card" id="owPanel" style="display:none">
+    <h3>MINT CLAVIS BARU</h3>
+    <div class="row">
+      <div><label>PERAN</label><select id="owRole"><option value="co-author">co-author</option><option value="owner">owner</option></select></div>
+    </div>
+    <div style="margin-top:10px"><button class="ghost" id="btnMint">MINT CLAVIS</button>
+    <button class="ghost" id="btnCsv">EXPORT CSV</button></div>
+    <div id="owNewKey" style="margin-top:12px"></div>
+    <h3 style="margin-top:16px">STATISTIK</h3>
+    <div class="kv"><span>total extract</span><b id="stExt">-</b></div>
+    <div class="kv"><span>total obfuscate</span><b id="stObf">-</b></div>
+    <div class="kv"><span>clavis ter-mint</span><b id="stKeys">-</b></div>
+    <div class="kv"><span>total bind</span><b id="stBind">-</b></div>
+    <h3 style="margin-top:16px">CLAVIS AKTIF</h3>
+    <table><thead><tr><th>prefix</th><th>peran</th><th>hwid</th><th>dibuat</th><th>dipakai</th><th></th></tr></thead><tbody id="owKeys"></tbody></table>
+  </div>
+</section>
+</main>
+
+<!-- settings modal -->
+<div class="modal" id="settings">
+  <div class="box">
+    <h3 style="color:var(--acc2);letter-spacing:2px;font-size:12px;margin-bottom:12px">PENGATURAN</h3>
+    <label>API BASE (kosong = same-origin)</label>
+    <input type="text" id="cfgApi" placeholder="">
+    <label>WEBHOOK EXECUTOR FASE B (opsional)</label>
+    <input type="text" id="cfgHook" placeholder="https://... untuk tangkapan hook otomatis">
+    <label>URL DEVIRTUALIZER (opsional, untuk Fase C)</label>
+    <input type="text" id="cfgDevirt" placeholder="https://...">
+    <div style="margin-top:14px;display:flex;gap:10px">
+      <button class="act" id="cfgSave">SIMPAN</button>
+      <button class="ghost" id="cfgClose">TUTUP</button>
+    </div>
+    <p class="hint" style="margin-top:10px">konfigurasi disimpan ke localStorage + IndexedDB + cookie.</p>
+  </div>
+</div>
+
+<footer style="padding:0 20px 30px;max-width:1100px;margin:0 auto">
+  <button id="decoy">WHAT YOU OWNER GET KEY</button>
+</footer>
+
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var API=(function(){
+  var v=localStorage.getItem('uob.api')||'';
+  try{var c=document.cookie.match(/uob_api=([^;]+)/);if(c&&!v)v=decodeURIComponent(c[1]);}catch(e){}
+  return v.replace(/\/$/,'');
+})();
+function setCfg(k,v){
+  localStorage.setItem('uob.'+k,v);
+  document.cookie='uob_'+k+'='+encodeURIComponent(v)+';path=/;max-age=31536000';
+  try{var r=indexedDB.open('uob',1);r.onupgradeneeded=function(){r.result.createObjectStore('kv')};
+  r.onsuccess=function(){var tx=r.result.transaction('kv','readwrite');tx.objectStore('kv').put(v,k)};}catch(e){}
+}
+function getCfg(k){var v=localStorage.getItem('uob.'+k)||'';if(!v){try{var c=document.cookie.match(new RegExp('uob_'+k+'=([^;]+)'));if(c)v=decodeURIComponent(c[1]);}catch(e){}}return v}
+
+// ---- tabs ----
+document.querySelectorAll('#tabs button').forEach(function(b){
+  b.onclick=function(){
+    document.querySelectorAll('#tabs button').forEach(function(x){x.classList.remove('on')});
+    document.querySelectorAll('.panel').forEach(function(x){x.classList.remove('on')});
+    b.classList.add('on');$('p-'+b.dataset.t).classList.add('on');
+  };
+});
+
+// ---- mode toggle ----
+document.querySelectorAll('input[name=mode]').forEach(function(r){
+  r.onchange=function(){
+    ['url','upload','keygate','hook'].forEach(function(m){$('in-'+m).style.display='none'});
+    $('in-'+document.querySelector('input[name=mode]:checked').value).style.display='block';
+  };
+});
+
+// ---- hwid fingerprint ----
+function hwid(){
+  var h=localStorage.getItem('uob.hwid');
+  if(!h){
+    var s=navigator.userAgent+'|'+navigator.language+'|'+screen.width+'x'+screen.height+'|'+Date.now()+'|'+Math.random();
+    var x=0;for(var i=0;i<s.length;i++){x=((x<<5)-x+s.charCodeAt(i))|0}
+    h='HWID-'+Math.abs(x).toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,10).toUpperCase();
+    localStorage.setItem('uob.hwid',h);setCfg('hwid',h);
+  }
+  return h;
+}
+$('hwidShow').textContent=hwid();
+
+// ---- log ----
+function log(msg,cls){
+  var d=document.createElement('div');if(cls)d.className=cls;d.textContent=msg;
+  $('log').appendChild(d);$('log').scrollTop=$('log').scrollHeight;
+}
+
+// ---- coverage ----
+function setCov(c,rounds,complete){
+  var t=c.total||0;
+  $('covTotal').textContent=t+'%';
+  $('ringFill').style.strokeDashoffset=402-402*Math.min(100,t)/100;
+  $('ringFill').setAttribute('stroke',t>=100?'#37f2a8':t>=75?'#7c5cff':'#ffb454');
+  $('vLabel').textContent=(c.label||0)+'%';$('bLabel').style.width=(c.label||0)+'%';
+  $('vRemote').textContent=(c.remote||0)+'%';$('bRemote').style.width=(c.remote||0)+'%';
+  $('vSource').textContent=(c.source||0)+'%';$('bSource').style.width=(c.source||0)+'%';
+  var badge=$('covBadge');
+  if(complete){badge.innerHTML='status: <b class="status-ok">LENGKAP — 100%</b> semua lapis terbuka';badge.style.color='var(--acc)'}
+  else if(t>=75){badge.innerHTML='status: <b style="color:#b3a4ff">'+t+'%</b> — ZIP siap, PUTARAN LANJUT untuk dorong ke 100';badge.style.color=''}
+  else{badge.textContent='status: '+t+'% — belum mencapai ambang, perlu lapis berikut';badge.style.color='var(--warn)'}
+  $('btnZip').style.display=t>=75?'inline-block':'none';
+  $('btnObfBack').style.display=t>=75?'inline-block':'none';
+  $('btnRound').style.display=(t>0&&t<100)?'inline-block':'none';
+}
+
+var LAST=null;
+
+function showArtifacts(res){
+  var a=res.artifacts||{};LAST=res;
+  $('artifactsCard').style.display='block';
+  $('aBytes').textContent=((a.original||'').length||0)+' / '+((a.decoded||'').length||0)+' byte';
+  $('aRounds').textContent=res.rounds;
+  function chips(id,arr,cls){$(id).innerHTML=(arr||[]).map(function(s){return '<span class="chip '+(cls||'')+'">'+String(s).replace(/</g,'&lt;')+'</span>'}).join('')||'<span class="hint">—</span>'}
+  chips('aFeat',a.features,'g');chips('aUrls',a.urls,'p');chips('aRemotes',a.remotes);chips('aGap',a.gap);
+  $('aDecoded').value=(a.decoded||'').slice(0,4000);
+  $('aOriginal').value=(a.original||'').slice(0,4000);
+  (res.log||[]).forEach(function(l){log(l,l.indexOf('belum')>=0?'w':l.indexOf('100')>=0?'p':'n')});
+}
+
+// ---- extract ----
+$('btnExtract').onclick=doExtract;
+$('btnRound').onclick=function(){doExtract(true)};
+function doExtract(extraRound){
+  var mode=document.querySelector('input[name=mode]:checked').value;
+  var body=null;
+  if(mode==='url'){
+    var u=$('fUrl').value.trim();
+    if(!u){log('belum cocok — URL masih kosong','w');return}
+    body={type:/loadstring/i.test(u)?'loadstring':'url',input:u};
+  }else if(mode==='upload'){
+    var f=$('fFile').files[0];
+    if(!f){log('belum cocok — file belum dipilih','w');return}
+    if(f.size>2*1024*1024){log('melebihi batas — file maks 2MB','w');return}
+    log('membaca file '+f.name+' ('+f.size+' byte)...','n');
+    var rd=new FileReader();
+    rd.onload=function(){runExtract({type:'upload',text:String(rd.result)},extraRound)};
+    rd.readAsText(f);return;
+  }else if(mode==='keygate'){
+    body={type:'keygate',keygate:{base:$('fGateBase').value.trim(),key:$('fGateKey').value.trim(),hwid:$('fGateHwid').value.trim()||hwid()}};
+  }else{
+    body={type:'upload',text:$('fHook').value,runtimeHook:$('fHook').value};
+  }
+  runExtract(body,extraRound);
+}
+function runExtract(body,extraRound){
+  log((extraRound?'putaran lanjut dimulai':'extract dimulai')+'...','p');
+  $('btnExtract').disabled=true;
+  fetch(API+'/api/extract',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)})
+  .then(function(r){return r.json()})
+  .then(function(j){
+    $('btnExtract').disabled=false;
+    if(!j.ok){log(j.status||'coba ulang','w');return}
+    var res=j.result;
+    setCov(res.coverage,res.rounds,res.complete);
+    showArtifacts(res);
+  })
+  .catch(function(){ $('btnExtract').disabled=false; log('coba ulang — koneksi ke server terganggu','w'); });
+}
+
+// ---- zip ----
+$('btnZip').onclick=function(){
+  if(!LAST)return;
+  var a=LAST.artifacts||{};var z=new JSZip();
+  z.file('original.lua',a.original||'');
+  z.file('decoded.lua',a.decoded||'');
+  z.file('features.json',JSON.stringify({features:a.features,urls:a.urls,remotes:a.remotes,strings:a.strings,gap:a.gap},null,2));
+  z.file('urls.txt',(a.urls||[]).join('\n'));
+  z.file('remotes.txt',(a.remotes||[]).join('\n'));
+  z.file('coverage.json',JSON.stringify({coverage:LAST.coverage,rounds:LAST.rounds,complete:LAST.complete,log:LAST.log},null,2));
+  z.file('GAP.txt','lapis tersisa:\n'+(a.gap||[]).join('\n'));
+  z.file('obf/luarbiasa.lua','-- placeholder obf balik, jalankan tombol OBFUSCATE BALIK untuk hasil 99%');
+  z.generateAsync({type:'blob'}).then(function(b){
+    var u=URL.createObjectURL(b);var l=document.createElement('a');
+    l.href=u;l.download='unknown-obf-v2-output.zip';l.click();URL.revokeObjectURL(u);
+    log('ZIP tertulis — artifact lengkap','p');
+  });
+};
+
+// ---- obf back ----
+$('btnObfBack').onclick=function(){
+  if(LAST&&LAST.artifacts&&LAST.artifacts.decoded){$('obfIn').value=LAST.artifacts.decoded}
+  document.querySelector('[data-t=obf]').click();
+  $('obfIn').scrollIntoView({behavior:'smooth'});
+};
+$('btnObf').onclick=function(){
+  var code=$('obfIn').value;
+  if(!code.trim()){return}
+  fetch(API+'/api/obf',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code:code})})
+  .then(function(r){return r.json()}).then(function(j){
+    if(!j.ok){log(j.status||'coba ulang','w');return}
+    $('obfOutCard').style.display='block';
+    $('obfOrigB').textContent=j.originalBytes+' byte';
+    $('obfObfB').textContent=j.obfBytes+' byte';
+    $('obfClaim').textContent=j.claim+'%';
+    $('obfOut').value=j.obf;
+    $('btnObfCopy').style.display='inline-block';$('btnObfDl').style.display='inline-block';
+  }).catch(function(){log('coba ulang — koneksi ke server terganggu','w')});
+};
+$('btnObfCopy').onclick=function(){$('obfOut').select();document.execCommand('copy')};
+$('btnObfDl').onclick=function(){
+  var b=new Blob([$('obfOut').value],{type:'text/plain'});var u=URL.createObjectURL(b);
+  var l=document.createElement('a');l.href=u;l.download='obf-99.lua';l.click();URL.revokeObjectURL(u);
+};
+
+// ---- clavis ----
+$('btnBind').onclick=function(){clavis('bind')};
+$('btnVerify').onclick=function(){clavis('verify')};
+function clavis(action){
+  var k=$('clKey').value.trim();
+  fetch(API+'/api/clavis',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:action,key:k,hwid:hwid()})})
+  .then(function(r){return r.json()}).then(function(j){
+    var el=$('clStatus');
+    if(j.ok){el.innerHTML='<span class="status-ok">'+action.toUpperCase()+' OK — peran: '+j.role+(j.uses?' · dipakai '+j.uses+'x':'')+'</span>'}
+    else{el.innerHTML='<span class="status-warn">'+(j.status||'coba ulang')+'</span>'}
+  }).catch(function(){$('clStatus').innerHTML='<span class="status-warn">coba ulang — koneksi ke server terganggu</span>'});
+}
+
+// ---- owner ----
+var OWKEYS=[];
+$('btnOwLogin').onclick=function(){loadOwner()};
+function loadOwner(){
+  fetch(API+'/api/owner',{headers:{'x-symbolum':$('owSym').value}})
+  .then(function(r){return r.json()}).then(function(j){
+    if(!j.ok){$('owErr').textContent=j.status||'coba ulang';$('owPanel').style.display='none';return}
+    $('owErr').textContent='';$('owPanel').style.display='block';OWKEYS=j.keys||[];
+    var s=j.stats||{};
+    $('stExt').textContent=s.extractions||0;
+    $('stObf').textContent=s.obfuscations||0;
+    $('stKeys').textContent=s.keysMinted||0;
+    $('stBind').textContent=s.binds||0;
+    renderKeys();
+  }).catch(function(){$('owErr').textContent='coba ulang — koneksi ke server terganggu'});
+}
+function renderKeys(){
+  $('owKeys').innerHTML=OWKEYS.map(function(k,i){
+    return '<tr><td>'+k.prefix+'</td><td>'+k.role+'</td><td>'+(k.hwid||'—')+'</td><td>'+new Date(k.createdAt).toLocaleDateString()+'</td><td>'+k.uses+'</td>'
+    +'<td><button class="ghost warnb" onclick="revokeKey('+i+')">CABUT</button></td></tr>';
+  }).join('')||'<tr><td colspan="6" class="hint">belum ada clavis</td></tr>';
+}
+window.revokeKey=function(i){
+  fetch(API+'/api/owner',{method:'POST',headers:{'content-type':'application/json','x-symbolum':$('owSym').value},body:JSON.stringify({action:'revoke',key:OWKEYS[i].key})})
+  .then(function(){log('clavis dicabut','p');loadOwner()});
+};
+$('btnMint').onclick=function(){
+  fetch(API+'/api/clavis',{method:'POST',headers:{'content-type':'application/json','x-symbolum':$('owSym').value},body:JSON.stringify({action:'mint',role:$('owRole').value})})
+  .then(function(r){return r.json()}).then(function(j){
+    if(!j.ok){log(j.status||'coba ulang','w');return}
+    $('owNewKey').innerHTML='<div class="bigkey">'+j.key+'</div><p class="hint" style="margin-top:6px">clavis '+j.role+' — 100 karakter, one-time bind. simpan sekarang.</p>';
+    loadOwner();
+  });
+};
+$('btnCsv').onclick=function(){
+  var rows=[['key','role','hwid','createdAt','boundAt','uses']].concat(OWKEYS.map(function(k){return[k.key,k.role,k.hwid||'',k.createdAt,k.boundAt||'',k.uses]}));
+  var csv=rows.map(function(r){return r.join(',')}).join('\n');
+  var b=new Blob([csv],{type:'text/csv'});var u=URL.createObjectURL(b);
+  var l=document.createElement('a');l.href=u;l.download='clavis.csv';l.click();URL.revokeObjectURL(u);
+};
+
+// ---- settings ----
+$('gearBtn').onclick=function(){$('cfgApi').value=API;$('cfgHook').value=getCfg('hook');$('cfgDevirt').value=getCfg('devirt');$('settings').classList.add('on')};
+$('cfgClose').onclick=function(){$('settings').classList.remove('on')};
+$('cfgSave').onclick=function(){
+  setCfg('api',$('cfgApi').value.trim());setCfg('hook',$('cfgHook').value.trim());setCfg('devirt',$('cfgDevirt').value.trim());
+  API=$('cfgApi').value.trim().replace(/\/$/,'');$('settings').classList.remove('on');log('konfigurasi tersimpan di 3 lapis penyimpanan','p');
+};
+
+// ---- decoy ----
+$('decoy').onclick=function(){
+  document.querySelector('[data-t=extract]').click();
+  log('kembali ke menu','n');
+};
+
+log('UNKNOWN OBF SUITE v2 siap — pilih jalur masukan lalu MULAI EXTRACT','p');
+})();
+</script>
+</body>
+</html>

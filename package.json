@@ -1,0 +1,7 @@
+{
+  "name": "unknown-obf-suite-v2",
+  "version": "2.0.0",
+  "private": true,
+  "description": "UNKNOWN OBF SUITE v2 - auto-deobf + obf balik 99% + clavis one-time",
+  "type": "commonjs"
+}
